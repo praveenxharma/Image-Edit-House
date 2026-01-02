@@ -2,6 +2,8 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Otp = require('../models/Otp');
+const sendEmail = require('../utils/emailService');
 const router = express.Router();
 
 // Register
@@ -51,15 +53,42 @@ router.get('/admins', async (req, res) => {
     }
 });
 
-// Add new admin
+// Send OTP for new admin
+router.post('/send-admin-otp', async (req, res) => {
+    try {
+        const { email } = req.body;
+        const existingUser = await User.findOne({ email });
+        if (existingUser) return res.status(400).json({ error: 'Email already exists' });
+
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        await Otp.create({ email, otp });
+
+        await sendEmail(email, 'Admin Verification OTP', `Your OTP for admin registration is: ${otp}`);
+        res.json({ message: 'OTP sent successfully' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to send OTP' });
+    }
+});
+
+// Add new admin (with OTP)
 router.post('/add-admin', async (req, res) => {
     try {
-        const { username, email, password } = req.body;
+        const { username, email, password, otp } = req.body;
+
+        // Verify OTP
+        const otpRecord = await Otp.findOne({ email, otp });
+        if (!otpRecord) return res.status(400).json({ error: 'Invalid or expired OTP' });
+
         const existingUser = await User.findOne({ $or: [{ username }, { email }] });
         if (existingUser) return res.status(400).json({ error: 'Username or Email already exists' });
 
         const hashedPassword = await bcrypt.hash(password, 10);
         await User.create({ username, email, password: hashedPassword, role: 'admin' });
+
+        // Delete OTP after use
+        await Otp.deleteOne({ _id: otpRecord._id });
+
         res.json({ message: 'Admin added successfully' });
     } catch (err) {
         res.status(500).json({ error: 'Failed to add admin' });

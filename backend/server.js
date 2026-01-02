@@ -1,14 +1,18 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const connectDB = require('./database');
+const seedRootAdmin = require('./seed_root');
 const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Connect Database
-connectDB();
+connectDB().then(() => {
+    seedRootAdmin();
+});
 
 // Middleware
 app.use(cors());

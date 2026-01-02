@@ -18,6 +18,7 @@ const Navbar = () => {
                 <span style={{ color: 'var(--primary-color)' }}>Image</span>EditHouse
             </Link>
             <div className="nav-links">
+                <Link to="/">Home</Link>
                 {!token ? (
                     <>
                         <Link to="/login">Login</Link>

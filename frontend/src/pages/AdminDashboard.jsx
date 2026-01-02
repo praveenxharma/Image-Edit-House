@@ -1,17 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api';
+import Modal from '../components/Modal';
+import TaskDetailsModal from '../components/TaskDetailsModal';
 
 const AdminDashboard = () => {
     const [view, setView] = useState('tasks'); // 'tasks' or 'admins'
     const [tasks, setTasks] = useState([]);
     const [admins, setAdmins] = useState([]);
-    const [editingTask, setEditingTask] = useState(null);
-    const [file, setFile] = useState(null);
+    const [selectedTask, setSelectedTask] = useState(null);
+    const [searchTerm, setSearchTerm] = useState('');
 
     // New Admin Form State
     const [newAdminUser, setNewAdminUser] = useState('');
     const [newAdminEmail, setNewAdminEmail] = useState('');
     const [newAdminPass, setNewAdminPass] = useState('');
+    const [otp, setOtp] = useState('');
+    const [step, setStep] = useState(1); // 1: Details, 2: OTP
+    const [loading, setLoading] = useState(false);
+    const [modal, setModal] = useState({ show: false, title: '', message: '', type: 'success' });
 
     useEffect(() => {
         if (view === 'tasks') fetchTasks();
@@ -36,41 +42,38 @@ const AdminDashboard = () => {
         }
     };
 
-    const handleUpload = async (e) => {
-        e.preventDefault();
-        if (!file || !editingTask) return;
-
-        const formData = new FormData();
-        formData.append('editedImage', file);
-
-        try {
-            await api.put(`/tasks/${editingTask}/complete`, formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
-            setEditingTask(null);
-            setFile(null);
-            fetchTasks();
-            alert('Task completed!');
-        } catch (err) {
-            alert('Failed to upload edited image');
-        }
+    const handleTaskUpdate = (title, message) => {
+        fetchTasks();
+        setModal({ show: true, title, message, type: title === 'Error' ? 'error' : 'success' });
     };
 
     const handleAddAdmin = async (e) => {
         e.preventDefault();
+        setLoading(true);
         try {
-            await api.post('/auth/add-admin', {
-                username: newAdminUser,
-                email: newAdminEmail,
-                password: newAdminPass
-            });
-            alert('Admin added successfully');
-            setNewAdminUser('');
-            setNewAdminEmail('');
-            setNewAdminPass('');
-            fetchAdmins();
+            if (step === 1) {
+                await api.post('/auth/send-admin-otp', { email: newAdminEmail });
+                setStep(2);
+                setModal({ show: true, title: 'OTP Sent', message: 'Please check your email for the verification code.', type: 'success' });
+            } else {
+                await api.post('/auth/add-admin', {
+                    username: newAdminUser,
+                    email: newAdminEmail,
+                    password: newAdminPass,
+                    otp
+                });
+                setModal({ show: true, title: 'Success', message: 'Admin added successfully!', type: 'success' });
+                setNewAdminUser('');
+                setNewAdminEmail('');
+                setNewAdminPass('');
+                setOtp('');
+                setStep(1);
+                fetchAdmins();
+            }
         } catch (err) {
-            alert('Failed to add admin: ' + (err.response?.data?.error || err.message));
+            setModal({ show: true, title: 'Error', message: err.response?.data?.error || err.message, type: 'error' });
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -78,15 +81,87 @@ const AdminDashboard = () => {
         if (!window.confirm('Are you sure you want to remove this admin?')) return;
         try {
             await api.delete(`/auth/remove-admin/${id}`);
-            alert('Admin removed');
+            setModal({ show: true, title: 'Removed', message: 'Admin removed successfully', type: 'success' });
             fetchAdmins();
         } catch (err) {
-            alert('Failed to remove admin: ' + (err.response?.data?.error || err.message));
+            setModal({ show: true, title: 'Error', message: err.response?.data?.error || err.message, type: 'error' });
         }
     };
 
+    const maskEmail = (email) => {
+        if (!email) return '';
+        const [user, domain] = email.split('@');
+        return `${user[0]}***@${domain}`;
+    };
+
+    // Filter tasks based on search
+    const filteredTasks = tasks.filter(task =>
+        (task.user?.username || '').toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    const pendingTasks = filteredTasks.filter(t => t.status === 'pending');
+    const completedTasks = filteredTasks.filter(t => t.status === 'completed');
+
+    const TaskTable = ({ tasks, title, color }) => (
+        <div className="card fade-in" style={{ height: '100%' }}>
+            <h3 style={{ marginBottom: '1.5rem', borderBottom: `1px solid ${color}`, paddingBottom: '0.5rem', color: color }}>
+                {title} ({tasks.length})
+            </h3>
+            <div style={{ marginTop: '1rem', overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0 0.5rem', color: 'var(--text-color)' }}>
+                    <thead>
+                        <tr style={{ textAlign: 'left', color: '#8b949e', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            <th style={{ padding: '0.5rem' }}>ID</th>
+                            <th style={{ padding: '0.5rem' }}>User</th>
+                            <th style={{ padding: '0.5rem' }}>Instructions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {tasks.map(task => (
+                            <tr
+                                key={task.id}
+                                onClick={() => setSelectedTask(task)}
+                                style={{
+                                    background: 'rgba(255,255,255,0.02)',
+                                    transition: 'background 0.2s',
+                                    cursor: 'pointer'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
+                                onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
+                            >
+                                <td style={{ padding: '0.75rem', borderTopLeftRadius: '8px', borderBottomLeftRadius: '8px', fontSize: '0.9rem' }}>#{task.id.substring(task.id.length - 4)}</td>
+                                <td style={{ padding: '0.75rem', fontSize: '0.9rem' }}>{task.user?.username || 'Unknown'}</td>
+                                <td style={{ padding: '0.75rem', fontSize: '0.9rem', borderTopRightRadius: '8px', borderBottomRightRadius: '8px' }}>
+                                    {task.instructions.length > 30 ? task.instructions.substring(0, 30) + '...' : task.instructions}
+                                </td>
+                            </tr>
+                        ))}
+                        {tasks.length === 0 && (
+                            <tr>
+                                <td colSpan="3" style={{ textAlign: 'center', padding: '2rem', color: '#8b949e' }}>No tasks found</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+
     return (
         <div className="container">
+            <Modal
+                show={modal.show}
+                title={modal.title}
+                message={modal.message}
+                type={modal.type}
+                onClose={() => setModal({ ...modal, show: false })}
+            />
+            <TaskDetailsModal
+                task={selectedTask}
+                onClose={() => setSelectedTask(null)}
+                onUpdate={handleTaskUpdate}
+            />
+
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
                 <h2>Admin Dashboard</h2>
                 <div style={{ display: 'flex', gap: '1rem' }}>
@@ -106,59 +181,30 @@ const AdminDashboard = () => {
             </div>
 
             {view === 'tasks' ? (
-                <div className="card fade-in">
-                    <h3 style={{ marginBottom: '1.5rem', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.5rem' }}>All Requests</h3>
-                    <div style={{ marginTop: '1rem', overflowX: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0 0.5rem', color: 'var(--text-color)' }}>
-                            <thead>
-                                <tr style={{ textAlign: 'left', color: '#8b949e', fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                    <th style={{ padding: '0.75rem' }}>ID</th>
-                                    <th style={{ padding: '0.75rem' }}>User</th>
-                                    <th style={{ padding: '0.75rem' }}>Instructions</th>
-                                    <th style={{ padding: '0.75rem' }}>Original</th>
-                                    <th style={{ padding: '0.75rem' }}>Status</th>
-                                    <th style={{ padding: '0.75rem' }}>Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {tasks.map(task => (
-                                    <tr key={task.id} style={{ background: 'rgba(255,255,255,0.02)', transition: 'background 0.2s' }}>
-                                        <td style={{ padding: '1rem', borderTopLeftRadius: '8px', borderBottomLeftRadius: '8px' }}>#{task.id}</td>
-                                        <td style={{ padding: '1rem' }}>{task.UserId}</td>
-                                        <td style={{ padding: '1rem' }}>{task.instructions}</td>
-                                        <td style={{ padding: '1rem' }}>
-                                            <a href={`http://localhost:5000/${task.originalImagePath}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary-color)', textDecoration: 'none', borderBottom: '1px dashed var(--primary-color)' }}>View Image</a>
-                                        </td>
-                                        <td style={{ padding: '1rem' }}>
-                                            <span style={{
-                                                padding: '0.25rem 0.75rem',
-                                                borderRadius: '20px',
-                                                fontSize: '0.85rem',
-                                                fontWeight: 'bold',
-                                                background: task.status === 'completed' ? 'rgba(46, 160, 67, 0.2)' : 'rgba(219, 109, 40, 0.2)',
-                                                color: task.status === 'completed' ? '#3fb950' : '#db6d28',
-                                                border: `1px solid ${task.status === 'completed' ? 'rgba(46, 160, 67, 0.4)' : 'rgba(219, 109, 40, 0.4)'}`
-                                            }}>{task.status}</span>
-                                        </td>
-                                        <td style={{ padding: '1rem', borderTopRightRadius: '8px', borderBottomRightRadius: '8px' }}>
-                                            {task.status === 'pending' ? (
-                                                editingTask === task.id ? (
-                                                    <form onSubmit={handleUpload} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                                                        <input type="file" onChange={e => setFile(e.target.files[0])} required style={{ width: '200px', fontSize: '0.8rem' }} />
-                                                        <button type="submit" className="btn" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>Upload</button>
-                                                        <button type="button" onClick={() => setEditingTask(null)} className="btn-outline" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>Cancel</button>
-                                                    </form>
-                                                ) : (
-                                                    <button onClick={() => setEditingTask(task.id)} className="btn-outline" style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}>Complete</button>
-                                                )
-                                            ) : (
-                                                <a href={`http://localhost:5000/${task.editedImagePath}`} target="_blank" rel="noopener noreferrer" style={{ color: '#3fb950', textDecoration: 'none', fontWeight: 'bold' }}>View Result ✨</a>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                <div>
+                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '2rem' }}>
+                        <input
+                            type="text"
+                            placeholder="Search requests by username..."
+                            value={searchTerm}
+                            onChange={e => setSearchTerm(e.target.value)}
+                            style={{
+                                padding: '0.75rem 1.5rem',
+                                borderRadius: '30px',
+                                border: '1px solid #30363d',
+                                background: 'rgba(255,255,255,0.05)',
+                                color: '#c9d1d9',
+                                outline: 'none',
+                                width: '100%',
+                                maxWidth: '500px',
+                                fontSize: '1rem',
+                                boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
+                            }}
+                        />
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+                        <TaskTable tasks={pendingTasks} title="Pending Requests" color="#db6d28" />
+                        <TaskTable tasks={completedTasks} title="Completed Requests" color="#3fb950" />
                     </div>
                 </div>
             ) : (
@@ -179,7 +225,7 @@ const AdminDashboard = () => {
                                     {admins.map(admin => (
                                         <tr key={admin._id} style={{ borderBottom: '1px solid #21262d' }}>
                                             <td style={{ padding: '0.75rem' }}>{admin.username}</td>
-                                            <td style={{ padding: '0.75rem' }}>{admin.email}</td>
+                                            <td style={{ padding: '0.75rem' }}>{maskEmail(admin.email)}</td>
                                             <td style={{ padding: '0.75rem' }}>
                                                 {admin.isRoot ? <span style={{ color: 'gold' }}>Root Admin</span> : 'Admin'}
                                             </td>
@@ -206,17 +252,33 @@ const AdminDashboard = () => {
                         <form onSubmit={handleAddAdmin} style={{ marginTop: '1rem', maxWidth: '400px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                             <div className="form-group">
                                 <label>Username</label>
-                                <input value={newAdminUser} onChange={e => setNewAdminUser(e.target.value)} required />
+                                <input value={newAdminUser} onChange={e => setNewAdminUser(e.target.value)} required disabled={step === 2} />
                             </div>
                             <div className="form-group">
                                 <label>Email</label>
-                                <input type="email" value={newAdminEmail} onChange={e => setNewAdminEmail(e.target.value)} required />
+                                <input type="email" value={newAdminEmail} onChange={e => setNewAdminEmail(e.target.value)} required disabled={step === 2} />
                             </div>
                             <div className="form-group">
                                 <label>Password</label>
-                                <input type="password" value={newAdminPass} onChange={e => setNewAdminPass(e.target.value)} required />
+                                <input type="password" value={newAdminPass} onChange={e => setNewAdminPass(e.target.value)} required disabled={step === 2} />
                             </div>
-                            <button type="submit" className="btn" style={{ alignSelf: 'flex-start' }}>Add Admin</button>
+                            {step === 2 && (
+                                <div className="form-group">
+                                    <label>Enter OTP</label>
+                                    <input value={otp} onChange={e => setOtp(e.target.value)} required placeholder="6-digit code" />
+                                </div>
+                            )}
+                            <div style={{ display: 'flex', gap: '1rem' }}>
+                                <button type="submit" className="btn" disabled={loading}>
+                                    {loading
+                                        ? (step === 1 ? 'Sending OTP...' : 'Verifying...')
+                                        : (step === 1 ? 'Send OTP' : 'Verify & Add')
+                                    }
+                                </button>
+                                {step === 2 && (
+                                    <button type="button" className="btn-outline" onClick={() => setStep(1)}>Cancel</button>
+                                )}
+                            </div>
                         </form>
                     </div>
                 </div>

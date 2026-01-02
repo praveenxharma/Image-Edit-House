@@ -37,7 +37,7 @@ router.post('/', auth, upload.single('image'), async (req, res) => {
 router.get('/', auth, async (req, res) => {
     try {
         const filter = req.user.role === 'admin' ? {} : { user: req.user.id };
-        const tasks = await Task.find(filter).sort({ createdAt: -1 });
+        const tasks = await Task.find(filter).sort({ createdAt: -1 }).populate('user', 'username');
 
         // Map _id to id for frontend compatibility
         const formattedTasks = tasks.map(t => {
