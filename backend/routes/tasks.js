@@ -15,6 +15,10 @@ const upload = multer({ storage });
 // Create Task (User)
 router.post('/', auth, upload.single('image'), async (req, res) => {
     try {
+        if (!req.file) {
+            return res.status(400).json({ error: 'Image file is required' });
+        }
+
         const { instructions } = req.body;
         const task = await Task.create({
             instructions,
@@ -28,7 +32,7 @@ router.post('/', auth, upload.single('image'), async (req, res) => {
         taskObj.id = task._id;
         res.json(taskObj);
     } catch (err) {
-        console.error(err);
+        console.error('Error creating task:', err);
         res.status(500).json({ error: 'Failed to create task' });
     }
 });
@@ -69,6 +73,20 @@ router.put('/:id/complete', auth, upload.single('editedImage'), async (req, res)
         res.json(temp);
     } catch (err) {
         res.status(500).json({ error: 'Failed to update task' });
+    }
+});
+
+// Delete Task (Admin)
+router.delete('/:id', auth, async (req, res) => {
+    try {
+        if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+
+        const task = await Task.findByIdAndDelete(req.params.id);
+        if (!task) return res.status(404).json({ error: 'Task not found' });
+
+        res.json({ message: 'Task deleted successfully' });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to delete task' });
     }
 });
 

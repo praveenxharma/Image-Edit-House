@@ -187,7 +187,11 @@ const Home = () => {
                                             filter: image ? 'drop-shadow(0 0 10px rgba(59, 130, 246, 0.5))' : 'grayscale(1)',
                                             transition: 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
                                         }}>
-                                            {image ? '✨' : '☁️'}
+                                            {image ? (
+                                                <svg width="48" height="48" viewBox="0 0 16 16" fill="currentColor" style={{ color: 'var(--primary-color)' }}><path d="M8 16A8 8 0 108 0a8 8 0 000 16zm.93-9.412l-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 110-2 1 1 0 010 2z"></path></svg>
+                                            ) : (
+                                                <svg width="48" height="48" viewBox="0 0 16 16" fill="currentColor" style={{ color: '#8b949e' }}><path d="M1.75 2.5a.25.25 0 00-.25.25v10.5c0 .138.112.25.25.25h.94a.76.76 0 01.03-.03l6.077-6.078a1.75 1.75 0 012.412-.06L14.5 10.31V2.75a.25.25 0 00-.25-.25H1.75zm12.5 11H4.81l5.648-5.646a.25.25 0 01.355.009l3.437 3.437V13.5zM1 2.75C1 1.784 1.784 1 2.75 1h10.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0113.25 15H2.75A1.75 1.75 0 011 13.25V2.75z"></path></svg>
+                                            )}
                                         </div>
                                         {image ? (
                                             <div style={{ textAlign: 'center' }}>
@@ -232,7 +236,7 @@ const Home = () => {
                                     Processing...
                                 </span>
                             ) : (
-                                'Submit Project 🚀'
+                                'Submit Project'
                             )}
                         </button>
                     </form>
@@ -249,8 +253,10 @@ const Home = () => {
                         e.currentTarget.style.transform = 'translateY(0)';
                         e.currentTarget.style.borderColor = 'rgba(240, 246, 252, 0.1)';
                     }}>
-                    <h3 style={{ marginBottom: '1rem', fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '1.8rem', filter: 'drop-shadow(0 0 8px rgba(59, 130, 246, 0.4))' }}>🖼️</span>
+                    <h3 style={{ marginBottom: '1rem', fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <div style={{ padding: '0.5rem', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '8px', display: 'flex' }}>
+                            <svg width="24" height="24" viewBox="0 0 16 16" fill="currentColor" style={{ color: '#3b82f6' }}><path d="M1.75 2.5a.25.25 0 00-.25.25v10.5c0 .138.112.25.25.25h.94a.76.76 0 01.03-.03l6.077-6.078a1.75 1.75 0 012.412-.06L14.5 10.31V2.75a.25.25 0 00-.25-.25H1.75zm12.5 11H4.81l5.648-5.646a.25.25 0 01.355.009l3.437 3.437V13.5zM1 2.75C1 1.784 1.784 1 2.75 1h10.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0113.25 15H2.75A1.75 1.75 0 011 13.25V2.75z"></path></svg>
+                        </div>
                         Upload
                     </h3>
                     <p style={{ color: '#8b949e', lineHeight: '1.6' }}>Simply drag and drop your images. We support all major formats and ensure secure handling.</p>
@@ -264,8 +270,10 @@ const Home = () => {
                         e.currentTarget.style.transform = 'translateY(0)';
                         e.currentTarget.style.borderColor = 'rgba(240, 246, 252, 0.1)';
                     }}>
-                    <h3 style={{ marginBottom: '1rem', fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '1.8rem', filter: 'drop-shadow(0 0 8px rgba(59, 130, 246, 0.4))' }}>📝</span>
+                    <h3 style={{ marginBottom: '1rem', fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <div style={{ padding: '0.5rem', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '8px', display: 'flex' }}>
+                            <svg width="24" height="24" viewBox="0 0 16 16" fill="currentColor" style={{ color: '#3b82f6' }}><path d="M0 5.75C0 4.784.784 4 1.75 4h12.5c.966 0 1.75.784 1.75 1.75v5.5A1.75 1.75 0 0114.25 13H1.75A1.75 1.75 0 010 11.25v-5.5zm1.75-.25a.25.25 0 00-.25.25v5.5c0 .138.112.25.25.25h12.5a.25.25 0 00.25-.25v-5.5a.25.25 0 00-.25-.25H1.75z"></path><path d="M9 6a.75.75 0 000 1.5h3.5a.75.75 0 000-1.5H9zM3.5 8a.75.75 0 000 1.5h1.5a.75.75 0 000-1.5h-1.5zM3.5 10a.75.75 0 000 1.5h1.5a.75.75 0 000-1.5h-1.5zM9 8a.75.75 0 000 1.5h3.5a.75.75 0 000-1.5H9zM9 10a.75.75 0 000 1.5h3.5a.75.75 0 000-1.5H9z"></path></svg>
+                        </div>
                         Instruct
                     </h3>
                     <p style={{ color: '#8b949e', lineHeight: '1.6' }}>Tell us exactly what you want. "Remove background", "Color correct", "Retouch" - we do it all.</p>
@@ -279,8 +287,10 @@ const Home = () => {
                         e.currentTarget.style.transform = 'translateY(0)';
                         e.currentTarget.style.borderColor = 'rgba(240, 246, 252, 0.1)';
                     }}>
-                    <h3 style={{ marginBottom: '1rem', fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span style={{ fontSize: '1.8rem', filter: 'drop-shadow(0 0 8px rgba(59, 130, 246, 0.4))' }}>✅</span>
+                    <h3 style={{ marginBottom: '1rem', fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <div style={{ padding: '0.5rem', background: 'rgba(59, 130, 246, 0.1)', borderRadius: '8px', display: 'flex' }}>
+                            <svg width="24" height="24" viewBox="0 0 16 16" fill="currentColor" style={{ color: '#3b82f6' }}><path d="M13.78 4.22a.75.75 0 010 1.06l-7.25 7.25a.75.75 0 01-1.06 0L2.22 9.28a.75.75 0 011.06-1.06L6 10.94l6.72-6.72a.75.75 0 011.06 0z"></path></svg>
+                        </div>
                         Receive
                     </h3>
                     <p style={{ color: '#8b949e', lineHeight: '1.6' }}>Get your professionally edited images back in record time, ready for use.</p>

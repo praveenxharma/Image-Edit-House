@@ -9,6 +9,7 @@ const AdminDashboard = () => {
     const [admins, setAdmins] = useState([]);
     const [selectedTask, setSelectedTask] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [taskFilter, setTaskFilter] = useState('pending'); // 'pending' or 'completed'
 
     // New Admin Form State
     const [newAdminUser, setNewAdminUser] = useState('');
@@ -39,6 +40,17 @@ const AdminDashboard = () => {
             setAdmins(res.data);
         } catch (err) {
             console.error('Failed to fetch admins', err);
+        }
+    };
+
+    const handleDeleteTask = async (id) => {
+        try {
+            await api.delete(`/tasks/${id}`);
+            setModal({ show: true, title: 'Success', message: 'Task deleted successfully', type: 'success' });
+            fetchTasks();
+            setSelectedTask(null);
+        } catch (err) {
+            setModal({ show: true, title: 'Error', message: 'Failed to delete task', type: 'error' });
         }
     };
 
@@ -112,8 +124,10 @@ const AdminDashboard = () => {
                     <thead>
                         <tr style={{ textAlign: 'left', color: '#8b949e', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                             <th style={{ padding: '0.5rem' }}>ID</th>
+                            <th style={{ padding: '0.5rem' }}>Image</th>
                             <th style={{ padding: '0.5rem' }}>User</th>
                             <th style={{ padding: '0.5rem' }}>Instructions</th>
+                            <th style={{ padding: '0.5rem' }}>Date</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -129,10 +143,20 @@ const AdminDashboard = () => {
                                 onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
                                 onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
                             >
-                                <td style={{ padding: '0.75rem', borderTopLeftRadius: '8px', borderBottomLeftRadius: '8px', fontSize: '0.9rem' }}>#{task.id.substring(task.id.length - 4)}</td>
+                                <td style={{ padding: '0.75rem', borderTopLeftRadius: '8px', borderBottomLeftRadius: '8px', fontSize: '0.9rem' }}>#{task.taskId || task.id.substring(task.id.length - 4)}</td>
+                                <td style={{ padding: '0.75rem' }}>
+                                    <img
+                                        src={`http://localhost:5000/${task.originalImagePath}`}
+                                        alt="Task"
+                                        style={{ width: '50px', height: '50px', objectFit: 'cover', borderRadius: '4px' }}
+                                    />
+                                </td>
                                 <td style={{ padding: '0.75rem', fontSize: '0.9rem' }}>{task.user?.username || 'Unknown'}</td>
+                                <td style={{ padding: '0.75rem', fontSize: '0.9rem' }}>
+                                    {task.instructions.length > 50 ? task.instructions.substring(0, 50) + '...' : task.instructions}
+                                </td>
                                 <td style={{ padding: '0.75rem', fontSize: '0.9rem', borderTopRightRadius: '8px', borderBottomRightRadius: '8px' }}>
-                                    {task.instructions.length > 30 ? task.instructions.substring(0, 30) + '...' : task.instructions}
+                                    {new Date(task.createdAt).toLocaleDateString()}
                                 </td>
                             </tr>
                         ))}
@@ -148,7 +172,7 @@ const AdminDashboard = () => {
     );
 
     return (
-        <div className="container">
+        <div className="container" style={{ width: '90%', maxWidth: '1400px', margin: '0 auto', padding: '2rem' }}>
             <Modal
                 show={modal.show}
                 title={modal.title}
@@ -160,6 +184,7 @@ const AdminDashboard = () => {
                 task={selectedTask}
                 onClose={() => setSelectedTask(null)}
                 onUpdate={handleTaskUpdate}
+                onDelete={handleDeleteTask}
             />
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
@@ -182,7 +207,39 @@ const AdminDashboard = () => {
 
             {view === 'tasks' ? (
                 <div>
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '2rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '2rem', gap: '1rem' }}>
+                        <div style={{ display: 'flex', background: '#30363d', borderRadius: '30px', padding: '0.25rem' }}>
+                            <button
+                                onClick={() => setTaskFilter('pending')}
+                                style={{
+                                    background: taskFilter === 'pending' ? '#db6d28' : 'transparent',
+                                    color: taskFilter === 'pending' ? '#fff' : '#8b949e',
+                                    border: 'none',
+                                    padding: '0.5rem 1.5rem',
+                                    borderRadius: '25px',
+                                    cursor: 'pointer',
+                                    fontWeight: 'bold',
+                                    transition: 'all 0.2s'
+                                }}
+                            >
+                                Pending
+                            </button>
+                            <button
+                                onClick={() => setTaskFilter('completed')}
+                                style={{
+                                    background: taskFilter === 'completed' ? '#3fb950' : 'transparent',
+                                    color: taskFilter === 'completed' ? '#fff' : '#8b949e',
+                                    border: 'none',
+                                    padding: '0.5rem 1.5rem',
+                                    borderRadius: '25px',
+                                    cursor: 'pointer',
+                                    fontWeight: 'bold',
+                                    transition: 'all 0.2s'
+                                }}
+                            >
+                                Completed
+                            </button>
+                        </div>
                         <input
                             type="text"
                             placeholder="Search requests by username..."
@@ -195,16 +252,18 @@ const AdminDashboard = () => {
                                 background: 'rgba(255,255,255,0.05)',
                                 color: '#c9d1d9',
                                 outline: 'none',
-                                width: '100%',
-                                maxWidth: '500px',
+                                width: '300px',
                                 fontSize: '1rem',
                                 boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                             }}
                         />
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
-                        <TaskTable tasks={pendingTasks} title="Pending Requests" color="#db6d28" />
-                        <TaskTable tasks={completedTasks} title="Completed Requests" color="#3fb950" />
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '2rem' }}>
+                        {taskFilter === 'pending' ? (
+                            <TaskTable tasks={pendingTasks} title="Pending Requests" color="#db6d28" />
+                        ) : (
+                            <TaskTable tasks={completedTasks} title="Completed Requests" color="#3fb950" />
+                        )}
                     </div>
                 </div>
             ) : (
