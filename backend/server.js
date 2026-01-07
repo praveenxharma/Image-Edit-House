@@ -28,6 +28,8 @@ if (!fs.existsSync(uploadsDir)) {
 // Routes
 app.use('/auth', require('./routes/auth'));
 app.use('/tasks', require('./routes/tasks'));
+app.use('/gallery', require('./routes/gallery'));
+app.use('/work', require('./routes/work'));
 
 // Start Server
 app.listen(PORT, () => {

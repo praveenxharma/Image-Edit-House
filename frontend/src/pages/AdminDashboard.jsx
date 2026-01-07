@@ -20,9 +20,24 @@ const AdminDashboard = () => {
     const [loading, setLoading] = useState(false);
     const [modal, setModal] = useState({ show: false, title: '', message: '', type: 'success' });
 
+    // Gallery State
+    const [galleryItems, setGalleryItems] = useState([]);
+    const [newGalleryImage, setNewGalleryImage] = useState(null);
+    const [newGalleryCaption, setNewGalleryCaption] = useState('');
+    const [galleryLoading, setGalleryLoading] = useState(false);
+
+    // Work Key State
+    const [workItems, setWorkItems] = useState([]);
+    const [newWorkImage, setNewWorkImage] = useState(null);
+    const [newWorkTitle, setNewWorkTitle] = useState('');
+    const [newWorkDescription, setNewWorkDescription] = useState('');
+    const [workLoading, setWorkLoading] = useState(false);
+
     useEffect(() => {
         if (view === 'tasks') fetchTasks();
         if (view === 'admins') fetchAdmins();
+        if (view === 'gallery') fetchGalleryItems();
+        if (view === 'work') fetchWorkItems();
     }, [view]);
 
     const fetchTasks = async () => {
@@ -40,6 +55,24 @@ const AdminDashboard = () => {
             setAdmins(res.data);
         } catch (err) {
             console.error('Failed to fetch admins', err);
+        }
+    };
+
+    const fetchGalleryItems = async () => {
+        try {
+            const res = await api.get('/gallery/all');
+            setGalleryItems(res.data);
+        } catch (err) {
+            console.error('Failed to fetch gallery items', err);
+        }
+    };
+
+    const fetchWorkItems = async () => {
+        try {
+            const res = await api.get('/work');
+            setWorkItems(res.data);
+        } catch (err) {
+            console.error('Failed to fetch work items', err);
         }
     };
 
@@ -104,6 +137,99 @@ const AdminDashboard = () => {
         if (!email) return '';
         const [user, domain] = email.split('@');
         return `${user[0]}***@${domain}`;
+    };
+
+    const handleUploadGalleryItem = async (e) => {
+        e.preventDefault();
+        if (!newGalleryImage) return alert('Please select an image');
+
+        const formData = new FormData();
+        formData.append('image', newGalleryImage);
+        formData.append('caption', newGalleryCaption);
+
+        setGalleryLoading(true);
+        try {
+            await api.post('/gallery', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            setNewGalleryImage(null);
+            setNewGalleryCaption('');
+            setModal({ show: true, title: 'Success', message: 'Image uploaded successfully', type: 'success' });
+            fetchGalleryItems();
+        } catch (err) {
+            console.error('Gallery upload error:', err);
+            setModal({
+                show: true,
+                title: 'Error',
+                message: err.response?.data?.error || err.message || 'Failed to upload image',
+                type: 'error'
+            });
+        } finally {
+            setGalleryLoading(false);
+        }
+    };
+
+    const handleDeleteGalleryItem = async (id) => {
+        if (!window.confirm('Are you sure you want to delete this image?')) return;
+        try {
+            await api.delete(`/gallery/${id}`);
+            fetchGalleryItems();
+            setModal({ show: true, title: 'Success', message: 'Image deleted successfully', type: 'success' });
+        } catch (err) {
+            setModal({ show: true, title: 'Error', message: 'Failed to delete image', type: 'error' });
+        }
+    };
+
+    const handleUpdateGalleryItem = async (id, updates) => {
+        try {
+            await api.put(`/gallery/${id}`, updates);
+            fetchGalleryItems();
+        } catch (err) {
+            console.error('Failed to update item', err);
+        }
+    };
+
+    const handleUploadWorkItem = async (e) => {
+        e.preventDefault();
+        if (!newWorkImage) return alert('Please select an image');
+
+        const formData = new FormData();
+        formData.append('image', newWorkImage);
+        formData.append('title', newWorkTitle);
+        formData.append('description', newWorkDescription);
+
+        setWorkLoading(true);
+        try {
+            await api.post('/work', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            setNewWorkImage(null);
+            setNewWorkTitle('');
+            setNewWorkDescription('');
+            setModal({ show: true, title: 'Success', message: 'Work item uploaded successfully', type: 'success' });
+            fetchWorkItems();
+        } catch (err) {
+            console.error('Work upload error:', err);
+            setModal({
+                show: true,
+                title: 'Error',
+                message: err.response?.data?.error || err.message || 'Failed to upload work item',
+                type: 'error'
+            });
+        } finally {
+            setWorkLoading(false);
+        }
+    };
+
+    const handleDeleteWorkItem = async (id) => {
+        if (!window.confirm('Are you sure you want to delete this work item?')) return;
+        try {
+            await api.delete(`/work/${id}`);
+            fetchWorkItems();
+            setModal({ show: true, title: 'Success', message: 'Work item deleted successfully', type: 'success' });
+        } catch (err) {
+            setModal({ show: true, title: 'Error', message: 'Failed to delete work item', type: 'error' });
+        }
     };
 
     // Filter tasks based on search
@@ -202,6 +328,18 @@ const AdminDashboard = () => {
                     >
                         Manage Admins
                     </button>
+                    <button
+                        className={view === 'gallery' ? 'btn' : 'btn-outline'}
+                        onClick={() => setView('gallery')}
+                    >
+                        Gallery
+                    </button>
+                    <button
+                        className={view === 'work' ? 'btn' : 'btn-outline'}
+                        onClick={() => setView('work')}
+                    >
+                        Work Showcase
+                    </button>
                 </div>
             </div>
 
@@ -266,10 +404,11 @@ const AdminDashboard = () => {
                         )}
                     </div>
                 </div>
-            ) : (
+            ) : view === 'admins' ? (
                 <div style={{ display: 'grid', gap: '2rem' }}>
                     <div className="card">
                         <h3>Existing Admins</h3>
+                        {/* ... Existing Admins Table ... */}
                         <div style={{ marginTop: '1rem', overflowX: 'auto' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse', color: 'var(--text-color)' }}>
                                 <thead>
@@ -339,6 +478,153 @@ const AdminDashboard = () => {
                                 )}
                             </div>
                         </form>
+                    </div>
+                </div>
+            ) : view === 'gallery' ? (
+                <div style={{ display: 'grid', gap: '2rem' }}>
+                    <div className="card">
+                        <h3>Add Gallery Image</h3>
+                        <form onSubmit={handleUploadGalleryItem} style={{ marginTop: '1rem', display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                            <div className="form-group" style={{ flex: 1 }}>
+                                <label>Image</label>
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={e => setNewGalleryImage(e.target.files[0])}
+                                    required
+                                    style={{ padding: '0.5rem' }}
+                                />
+                            </div>
+                            <div className="form-group" style={{ flex: 2 }}>
+                                <label>Caption (Optional)</label>
+                                <input
+                                    type="text"
+                                    value={newGalleryCaption}
+                                    onChange={e => setNewGalleryCaption(e.target.value)}
+                                    placeholder="Enter caption..."
+                                />
+                            </div>
+                            <button type="submit" className="btn" disabled={galleryLoading}>
+                                {galleryLoading ? 'Uploading...' : 'Upload Image'}
+                            </button>
+                        </form>
+                    </div>
+
+                    <div className="card">
+                        <h3>Gallery Items</h3>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1.5rem', marginTop: '1rem' }}>
+                            {galleryItems.map(item => (
+                                <div key={item._id} style={{
+                                    background: 'rgba(255,255,255,0.05)',
+                                    borderRadius: '8px',
+                                    overflow: 'hidden',
+                                    position: 'relative',
+                                    border: '1px solid rgba(255,255,255,0.1)'
+                                }}>
+                                    <img
+                                        src={`http://localhost:5000/${item.imageUrl}`}
+                                        alt={item.caption}
+                                        style={{ width: '100%', height: '150px', objectFit: 'cover' }}
+                                    />
+                                    <div style={{ padding: '1rem' }}>
+                                        <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem', color: '#c9d1d9' }}>
+                                            {item.caption || 'No Caption'}
+                                        </p>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', cursor: 'pointer' }}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={item.isActive}
+                                                    onChange={e => handleUpdateGalleryItem(item._id, { isActive: e.target.checked })}
+                                                />
+                                                Active
+                                            </label>
+                                            <button
+                                                onClick={() => handleDeleteGalleryItem(item._id)}
+                                                style={{ background: 'none', border: 'none', color: '#d73a49', cursor: 'pointer' }}
+                                            >
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            ) : (
+                <div style={{ display: 'grid', gap: '2rem' }}>
+                    <div className="card">
+                        <h3>Add Work Item</h3>
+                        <form onSubmit={handleUploadWorkItem} style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                            <div className="form-group">
+                                <label>Image</label>
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={e => setNewWorkImage(e.target.files[0])}
+                                    required
+                                    style={{ padding: '0.5rem' }}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label>Title</label>
+                                <input
+                                    type="text"
+                                    value={newWorkTitle}
+                                    onChange={e => setNewWorkTitle(e.target.value)}
+                                    placeholder="e.g., Portrait Retouching"
+                                    required
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label>Description</label>
+                                <textarea
+                                    value={newWorkDescription}
+                                    onChange={e => setNewWorkDescription(e.target.value)}
+                                    placeholder="Brief description of the work..."
+                                    required
+                                    rows="3"
+                                    style={{ width: '100%', padding: '0.8rem', borderRadius: '4px', border: '1px solid #30363d', background: '#0d1117', color: '#fff' }}
+                                />
+                            </div>
+                            <button type="submit" className="btn" disabled={workLoading}>
+                                {workLoading ? 'Uploading...' : 'Upload Work Item'}
+                            </button>
+                        </form>
+                    </div>
+
+                    <div className="card">
+                        <h3>Work Showcase Items</h3>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '1.5rem', marginTop: '1rem' }}>
+                            {workItems.map(item => (
+                                <div key={item._id} style={{
+                                    background: 'rgba(255,255,255,0.05)',
+                                    borderRadius: '8px',
+                                    overflow: 'hidden',
+                                    position: 'relative',
+                                    border: '1px solid rgba(255,255,255,0.1)'
+                                }}>
+                                    <img
+                                        src={`http://localhost:5000/${item.imageUrl}`}
+                                        alt={item.title}
+                                        style={{ width: '100%', height: '180px', objectFit: 'cover' }}
+                                    />
+                                    <div style={{ padding: '1rem' }}>
+                                        <h4 style={{ margin: '0 0 0.5rem 0', color: '#e6edf3' }}>{item.title}</h4>
+                                        <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#8b949e', lineHeight: '1.4' }}>
+                                            {item.description}
+                                        </p>
+                                        <button
+                                            onClick={() => handleDeleteWorkItem(item._id)}
+                                            style={{ background: 'none', border: 'none', color: '#d73a49', cursor: 'pointer', fontSize: '0.9rem' }}
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
             )}
