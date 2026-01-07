@@ -2,7 +2,8 @@ const mongoose = require('mongoose');
 
 const connectDB = async () => {
     try {
-        await mongoose.connect('mongodb://localhost:27017/image-edit-house');
+        const connStr = process.env.MONGO_URI || 'mongodb://localhost:27017/image-edit-house';
+        await mongoose.connect(connStr);
         console.log('MongoDB Connected');
     } catch (err) {
         console.error('MongoDB Connection Error:', err);

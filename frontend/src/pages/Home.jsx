@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 
+
 const Home = () => {
     const [instructions, setInstructions] = useState('');
     const [image, setImage] = useState(null);
@@ -40,6 +41,8 @@ const Home = () => {
                 Upload your images, write your instructions, and let our experts handle the rest.
                 Fast, professional, and hassle-free.
             </p>
+
+
 
             {!localStorage.getItem('token') ? (
                 <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>

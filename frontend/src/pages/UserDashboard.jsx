@@ -38,7 +38,7 @@ const UserDashboard = () => {
             fetchTasks();
             alert('Task submitted!');
         } catch (err) {
-            alert('Failed to submit task');
+            alert('Failed to submit task: ' + (err.response?.data?.error || err.message));
         } finally {
             setLoading(false);
         }

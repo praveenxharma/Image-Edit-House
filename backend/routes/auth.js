@@ -35,7 +35,7 @@ router.post('/login', async (req, res) => {
         }
 
         // Mongoose uses _id
-        const token = jwt.sign({ id: user._id, role: user.role }, 'secret_key_123');
+        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET || 'secret_key_123');
         res.json({ token, role: user.role });
     } catch (err) {
         res.status(500).json({ error: 'Login failed' });
