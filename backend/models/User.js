@@ -23,6 +23,10 @@ const UserSchema = new mongoose.Schema({
     isRoot: {
         type: Boolean,
         default: false
+    },
+    profilePicture: {
+        type: String,
+        default: null
     }
 });
 

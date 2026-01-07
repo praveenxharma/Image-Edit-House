@@ -7,6 +7,11 @@ const UserDashboard = () => {
     const [image, setImage] = useState(null);
     const [loading, setLoading] = useState(false);
 
+    // Profile State
+    const [user, setUser] = useState(null);
+    const [profileLoading, setProfileLoading] = useState(false);
+    const [newProfilePic, setNewProfilePic] = useState(null);
+
     useEffect(() => {
         fetchTasks();
     }, []);
@@ -17,6 +22,47 @@ const UserDashboard = () => {
             setTasks(res.data);
         } catch (err) {
             console.error('Failed to fetch tasks', err);
+        }
+    };
+
+    const fetchUser = async () => {
+        try {
+            const res = await api.get('/auth/me');
+            setUser(res.data);
+            // Update local storage to keep navbar in sync
+            if (res.data.profilePicture) {
+                localStorage.setItem('profilePicture', res.data.profilePicture);
+                window.dispatchEvent(new Event('profileUpdated'));
+            }
+        } catch (err) {
+            console.error('Failed to fetch user', err);
+        }
+    };
+
+    useEffect(() => {
+        fetchUser();
+    }, []);
+
+    const handleProfileUpload = async (e) => {
+        e.preventDefault();
+        if (!newProfilePic) return alert('Please select an image');
+
+        const formData = new FormData();
+        formData.append('profilePicture', newProfilePic);
+
+        setProfileLoading(true);
+        try {
+            const res = await api.post('/auth/profile-picture', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            alert('Profile picture updated successfully!');
+            setNewProfilePic(null);
+            fetchUser(); // Refresh user data
+        } catch (err) {
+            console.error(err);
+            alert('Failed to update profile picture');
+        } finally {
+            setProfileLoading(false);
         }
     };
 
@@ -105,7 +151,46 @@ const UserDashboard = () => {
                     </div>
                 </div>
             </div>
+
+            <div className="card">
+                <h3>Profile Settings</h3>
+                <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ width: '100px', height: '100px', borderRadius: '50%', overflow: 'hidden', border: '3px solid var(--primary-color)', background: '#1c2128' }}>
+                        {user?.profilePicture ? (
+                            <img
+                                src={`http://localhost:5000/${user.profilePicture}`}
+                                alt="Profile"
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                        ) : (
+                            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', color: '#8b949e' }}>
+                                {user?.username?.charAt(0).toUpperCase()}
+                            </div>
+                        )}
+                    </div>
+                    <div style={{ textAlign: 'center' }}>
+                        <h4 style={{ margin: 0 }}>{user?.username}</h4>
+                        <p style={{ margin: '0.2rem 0', color: '#8b949e', fontSize: '0.9rem' }}>{user?.email}</p>
+                    </div>
+
+                    <form onSubmit={handleProfileUpload} style={{ width: '100%', marginTop: '1rem' }}>
+                        <div className="form-group">
+                            <label>Change Profile Picture</label>
+                            <input
+                                type="file"
+                                accept="image/*"
+                                onChange={e => setNewProfilePic(e.target.files[0])}
+                                style={{ padding: '0.5rem' }}
+                            />
+                        </div>
+                        <button type="submit" className="btn" disabled={profileLoading} style={{ width: '100%' }}>
+                            {profileLoading ? 'Uploading...' : 'Update Picture'}
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
+
     );
 };
 

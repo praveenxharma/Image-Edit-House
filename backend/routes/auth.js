@@ -5,6 +5,36 @@ const User = require('../models/User');
 const Otp = require('../models/Otp');
 const sendEmail = require('../utils/emailService');
 const router = express.Router();
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+const authMiddleware = require('../middleware/auth');
+
+// Multer Storage for Profile Pictures
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        const dir = 'uploads/profiles/';
+        if (!fs.existsSync(dir)) {
+            fs.mkdirSync(dir, { recursive: true });
+        }
+        cb(null, dir);
+    },
+    filename: (req, file, cb) => {
+        cb(null, 'profile-' + Date.now() + path.extname(file.originalname));
+    }
+});
+
+const upload = multer({
+    storage,
+    limits: { fileSize: 2 * 1024 * 1024 }, // 2MB limit
+    fileFilter: (req, file, cb) => {
+        const filetypes = /jpeg|jpg|png|webp/;
+        const mimetype = filetypes.test(file.mimetype);
+        const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
+        if (mimetype && extname) return cb(null, true);
+        cb(new Error('Only images are allowed'));
+    }
+});
 
 // Register
 router.post('/register', async (req, res) => {
@@ -36,9 +66,59 @@ router.post('/login', async (req, res) => {
 
         // Mongoose uses _id
         const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET || 'secret_key_123');
-        res.json({ token, role: user.role });
+        res.json({ token, role: user.role, profilePicture: user.profilePicture, username: user.username });
     } catch (err) {
         res.status(500).json({ error: 'Login failed' });
+    }
+});
+
+// Get Current User
+router.get('/me', authMiddleware, async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id).select('-password');
+        res.json(user);
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to fetch user details' });
+    }
+});
+
+// Upload/Update Profile Picture
+// Upload/Update Profile Picture
+router.post('/profile-picture', authMiddleware, (req, res, next) => {
+    upload.single('profilePicture')(req, res, (err) => {
+        if (err instanceof multer.MulterError) {
+            return res.status(400).json({ error: `Upload error: ${err.message}` });
+        } else if (err) {
+            return res.status(400).json({ error: err.message });
+        }
+        next();
+    });
+}, async (req, res) => {
+    try {
+        if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
+
+        const user = await User.findById(req.user.id);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+
+        // Delete old profile picture if exists
+        if (user.profilePicture) {
+            const oldPath = path.join(__dirname, '..', user.profilePicture);
+            if (fs.existsSync(oldPath)) {
+                // Check if it is a file before deleting
+                try {
+                    const stats = fs.statSync(oldPath);
+                    if (stats.isFile()) fs.unlinkSync(oldPath);
+                } catch (e) { /* ignore deletion errors */ }
+            }
+        }
+
+        user.profilePicture = req.file.path.replace(/\\/g, '/'); // Normalize path
+        await user.save();
+
+        res.json({ message: 'Profile picture updated', profilePicture: user.profilePicture });
+    } catch (err) {
+        console.error('Profile upload error:', err);
+        res.status(500).json({ error: 'Failed to update profile picture' });
     }
 });
 

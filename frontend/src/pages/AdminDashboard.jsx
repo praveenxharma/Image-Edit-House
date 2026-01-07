@@ -33,11 +33,17 @@ const AdminDashboard = () => {
     const [newWorkDescription, setNewWorkDescription] = useState('');
     const [workLoading, setWorkLoading] = useState(false);
 
+    // Profile State
+    const [user, setUser] = useState(null);
+    const [profileLoading, setProfileLoading] = useState(false);
+    const [newProfilePic, setNewProfilePic] = useState(null);
+
     useEffect(() => {
         if (view === 'tasks') fetchTasks();
         if (view === 'admins') fetchAdmins();
         if (view === 'gallery') fetchGalleryItems();
         if (view === 'work') fetchWorkItems();
+        if (view === 'profile') fetchUser();
     }, [view]);
 
     const fetchTasks = async () => {
@@ -73,6 +79,42 @@ const AdminDashboard = () => {
             setWorkItems(res.data);
         } catch (err) {
             console.error('Failed to fetch work items', err);
+        }
+    };
+
+    const fetchUser = async () => {
+        try {
+            const res = await api.get('/auth/me');
+            setUser(res.data);
+            if (res.data.profilePicture) {
+                localStorage.setItem('profilePicture', res.data.profilePicture);
+                window.dispatchEvent(new Event('profileUpdated'));
+            }
+        } catch (err) {
+            console.error('Failed to fetch user', err);
+        }
+    };
+
+    const handleProfileUpload = async (e) => {
+        e.preventDefault();
+        if (!newProfilePic) return alert('Please select an image');
+
+        const formData = new FormData();
+        formData.append('profilePicture', newProfilePic);
+
+        setProfileLoading(true);
+        try {
+            const res = await api.post('/auth/profile-picture', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+            alert('Profile picture updated successfully!');
+            setNewProfilePic(null);
+            fetchUser();
+        } catch (err) {
+            console.error(err);
+            alert('Failed to update profile picture');
+        } finally {
+            setProfileLoading(false);
         }
     };
 
@@ -339,6 +381,12 @@ const AdminDashboard = () => {
                         onClick={() => setView('work')}
                     >
                         Work Showcase
+                    </button>
+                    <button
+                        className={view === 'profile' ? 'btn' : 'btn-outline'}
+                        onClick={() => setView('profile')}
+                    >
+                        Profile
                     </button>
                 </div>
             </div>
