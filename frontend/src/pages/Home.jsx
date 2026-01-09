@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import GallerySlider from '../components/GallerySlider';
 import WorkShowcase from '../components/WorkShowcase';
+import Testimonials from '../components/Testimonials';
 
 
 const Home = () => {
@@ -34,37 +35,67 @@ const Home = () => {
 
     return (
         <div className="home-container">
-            <GallerySlider />
-            <div className="container" style={{ textAlign: 'center', paddingTop: '4rem' }}>
-                <h1 style={{ fontSize: '3.5rem', marginBottom: '1rem' }}>
-                    Professional Image Editing <br />
-                    <span style={{ color: 'var(--primary-color)' }}>On Demand</span>
-                </h1>
-                <p style={{ fontSize: '1.2rem', color: '#8b949e', maxWidth: '600px', margin: '0 auto 2rem auto' }}>
-                    Upload your images, write your instructions, and let our experts handle the rest.
-                    Fast, professional, and hassle-free.
-                </p>
+            <div style={{ position: 'relative', height: '85vh', width: '100%', overflow: 'hidden' }}>
+                <GallerySlider />
+                <div style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: '100%',
+                    background: 'rgba(0,0,0,0.5)', // Dark overlay for readability
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    zIndex: 20,
+                    pointerEvents: 'none' // Allow clicks to pass through to slider nav if needed, but we need buttons to be clickable. Actually buttons are inside this div, so pointerEvents should be auto for children.
+                }}>
+                    <div style={{ textAlign: 'center', padding: '0 1rem', pointerEvents: 'auto' }}>
+                        <h1 style={{ fontSize: '3.5rem', marginBottom: '1rem', textShadow: '2px 2px 4px rgba(0,0,0,0.5)' }}>
+                            Professional Image Editing <br />
+                            <span style={{ color: 'var(--primary-color)' }}>On Demand</span>
+                        </h1>
+                        <p style={{ fontSize: '1.2rem', color: '#e6edf3', maxWidth: '600px', margin: '0 auto 2rem auto', textShadow: '1px 1px 2px rgba(0,0,0,0.5)' }}>
+                            Upload your images, write your instructions, and let our experts handle the rest.
+                            Fast, professional, and hassle-free.
+                        </p>
 
-
-
-                {!localStorage.getItem('token') ? (
-                    <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-                        <Link to="/login" className="btn" style={{ textDecoration: 'none', padding: '1rem 2rem', fontSize: '1.2rem' }}>
-                            Get Started
-                        </Link>
+                        {!localStorage.getItem('token') ? (
+                            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+                                <button
+                                    onClick={() => window.dispatchEvent(new Event('openLoginModal'))}
+                                    className="btn"
+                                    style={{
+                                        textDecoration: 'none',
+                                        padding: '1rem 2rem',
+                                        fontSize: '1.2rem',
+                                        border: 'none',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    Get Started
+                                </button>
+                            </div>
+                        ) : null}
                     </div>
-                ) : (
+                </div>
+            </div>
+
+            {localStorage.getItem('token') && (
+                <div className="container" style={{ textAlign: 'center', marginTop: '-4rem', position: 'relative', zIndex: 30 }}>
                     <div className="card fade-in" style={{
                         maxWidth: '900px',
-                        margin: '3rem auto',
+                        margin: '0 auto',
                         textAlign: 'left',
-                        background: 'rgba(22, 27, 34, 0.6)',
+                        background: 'rgba(22, 27, 34, 0.95)', // Increased opacity for better contrast against potential overlap
                         backdropFilter: 'blur(12px)',
                         border: '1px solid rgba(255, 255, 255, 0.08)',
                         boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
                         padding: '2.5rem',
                         position: 'relative',
-                        overflow: 'hidden'
+                        overflow: 'hidden',
+                        borderRadius: '16px'
                     }}>
                         <div style={{
                             position: 'absolute',
@@ -85,6 +116,7 @@ const Home = () => {
                         }}>
                             Start a <span style={{ color: 'var(--primary-color)' }}>New Project</span>
                         </h3>
+
 
                         <form onSubmit={handleSubmit}>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
@@ -247,8 +279,10 @@ const Home = () => {
                             </button>
                         </form>
                     </div>
-                )}
+                </div>
+            )}
 
+            <div className="container" style={{ textAlign: 'center', paddingBottom: '4rem' }}>
                 <WorkShowcase />
 
                 <div className="fade-in" style={{ marginTop: '5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
@@ -305,6 +339,8 @@ const Home = () => {
                     </div>
                 </div>
             </div>
+
+            <Testimonials />
         </div>
     );
 };

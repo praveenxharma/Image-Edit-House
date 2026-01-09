@@ -153,23 +153,84 @@ textarea:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem 2rem;
-  background: var(--glass-bg);
-  border-bottom: var(--glass-border);
-  backdrop-filter: blur(10px);
-  position: sticky;
+  padding: 1.5rem 3rem;
+  position: fixed;
   top: 0;
+  width: 100%;
   z-index: 100;
+  pointer-events: none;
+  /* Allow clicks to pass through transparent areas */
+  box-sizing: border-box;
 }
 
-.nav-links a {
-  color: var(--text-color);
+.navbar>* {
+  pointer-events: auto;
+  /* Re-enable clicks on actual elements */
+}
+
+.nav-left {
+  /* Logo container - no background */
+}
+
+.nav-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(22, 27, 34, 0.6);
+  /* Slightly more transparent than standard glass */
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 100px;
+  /* Pill shape */
+  padding: 0.8rem 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  /* Spacing between links */
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+  pointer-events: auto;
+  /* Re-enable clicks since parent has pointer-events: none */
+}
+
+.nav-center:hover {
+  background: rgba(22, 27, 34, 0.8);
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  transform: translateX(-50%) translateY(-1px);
+}
+
+.nav-center a {
+  color: #8b949e;
   text-decoration: none;
-  margin-left: 1.5rem;
   font-weight: 500;
-  transition: color 0.2s;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  position: relative;
 }
 
-.nav-links a:hover {
-  color: var(--primary-color);
+.nav-center a:hover {
+  color: #fff;
+}
+
+.nav-center a::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  width: 0;
+  height: 2px;
+  background: var(--primary-color);
+  transition: all 0.3s ease;
+  transform: translateX(-50%);
+  border-radius: 2px;
+}
+
+.nav-center a:hover::after {
+  width: 100%;
+}
+
+.nav-right {
+  /* Auth container */
 }

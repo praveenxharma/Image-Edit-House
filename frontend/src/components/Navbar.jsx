@@ -1,6 +1,9 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import api from '../api';
+import Modal from './Modal';
+import LoginForm from './LoginForm';
+import RegisterForm from './RegisterForm';
 
 const Navbar = () => {
     const navigate = useNavigate();
@@ -11,6 +14,23 @@ const Navbar = () => {
     const [profilePic, setProfilePic] = useState(null);
     const [user, setUser] = useState(null);
     const [dropdownOpen, setDropdownOpen] = useState(false);
+
+    // Modal State: 'login', 'register', or null
+    const [activeModal, setActiveModal] = useState(null);
+
+    // Listen to external requests to open login (e.g. from Home page)
+    useEffect(() => {
+        const handleOpenLogin = () => setActiveModal('login');
+        const handleOpenRegister = () => setActiveModal('register');
+
+        window.addEventListener('openLoginModal', handleOpenLogin);
+        window.addEventListener('openRegisterModal', handleOpenRegister);
+
+        return () => {
+            window.removeEventListener('openLoginModal', handleOpenLogin);
+            window.removeEventListener('openRegisterModal', handleOpenRegister);
+        };
+    }, []);
 
     useEffect(() => {
         if (token) {
@@ -78,120 +98,163 @@ const Navbar = () => {
         }
     };
 
+    const closeModal = () => setActiveModal(null);
+    const handleLoginSuccess = () => {
+        closeModal();
+        // Force re-render or navigation to update auth state
+        // Since we are not navigating away, we might need to manually trigger state update or reload
+        // Simplest: dispatch event or reload if needed. Navbar listens to location but token change doesn't trigger it.
+        // Let's reload or navigate to current page to refresh state.
+        navigate(0); // Refresh page to ensure all contexts update (simplest for now)
+        // Or better: update state locally if possible, but app relies on localStorage token presence
+    };
+
     return (
         <nav className="navbar">
-            <Link to="/" className="logo" style={{ fontSize: '1.5rem', fontWeight: 'bold', textDecoration: 'none', color: 'inherit' }}>
-                <span style={{ color: 'var(--primary-color)' }}>Image</span>EditHouse
-            </Link>
-            <div className="nav-links">
+            {/* LEFT: Logo */}
+            <div className="nav-left">
+                <Link to="/" className="logo" style={{ fontSize: '1.5rem', fontWeight: 'bold', textDecoration: 'none', color: 'inherit' }}>
+                    <span style={{ color: 'var(--primary-color)' }}>Image</span> Edit House
+                </Link>
+            </div>
+
+            {/* CENTER: Navigation Links (Glass Pill) */}
+            <div className="nav-center">
+                <Link to={token ? "/dashboard" : "/#projects"}>Projects</Link>
+                <Link to="/#contact">Contact</Link>
+                <Link to="/#about">About</Link>
+                <Link to="/#blogs">Blogs</Link>
+            </div>
+
+            {/* RIGHT: Login/Auth */}
+            <div className="nav-right">
                 {!token ? (
-                    <>
-                        <Link to="/login">Login</Link>
-                        <Link to="/register">Register</Link>
-                    </>
+                    <button
+                        onClick={() => setActiveModal('login')}
+                        className="btn"
+                        style={{
+                            padding: '0.6rem 1.5rem',
+                            fontSize: '0.95rem'
+                        }}
+                    >
+                        Login
+                    </button>
+                    // Note: User requested only Login button on right. Register is accessible via Login modal.
                 ) : (
-                    <>
-                        <div style={{ position: 'relative', marginLeft: '1rem' }}>
-                            <div
-                                onClick={() => setDropdownOpen(!dropdownOpen)}
-                                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                            >
-                                {profilePic ? (
-                                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--primary-color)' }}>
-                                        <img
-                                            src={`http://localhost:5000/${profilePic}`}
-                                            alt="Profile"
-                                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                        />
-                                    </div>
-                                ) : (
-                                    role && <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#30363d', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
-                                        {localStorage.getItem('username')?.charAt(0).toUpperCase() || 'U'}
-                                    </div>
-                                )}
-                            </div>
-
-                            {dropdownOpen && (
-                                <div style={{
-                                    position: 'absolute',
-                                    top: '120%',
-                                    right: 0,
-                                    background: '#161b22',
-                                    border: '1px solid #30363d',
-                                    borderRadius: '6px',
-                                    padding: '0.5rem',
-                                    minWidth: '200px',
-                                    zIndex: 1000,
-                                    boxShadow: '0 8px 24px rgba(0,0,0,0.5)'
-                                }}>
-                                    <div style={{ padding: '0.75rem', borderBottom: '1px solid #30363d', marginBottom: '0.5rem', color: '#c9d1d9' }}>
-                                        <div style={{ fontWeight: 'bold', fontSize: '1rem', color: '#e6edf3' }}>{user?.username || localStorage.getItem('username')}</div>
-                                        <div style={{ fontSize: '0.85rem', color: '#8b949e', marginTop: '0.2rem' }}>{user?.email}</div>
-                                        <div style={{ fontSize: '0.75rem', color: 'var(--primary-color)', marginTop: '0.2rem', textTransform: 'uppercase' }}>
-                                            {role === 'admin' ? 'Administrator' : 'User Member'}
-                                        </div>
-                                    </div>
-
-                                    <Link
-                                        to={role === 'admin' ? "/admin" : "/dashboard"}
-                                        onClick={() => setDropdownOpen(false)}
-                                        style={{ display: 'block', padding: '0.5rem', color: '#c9d1d9', textDecoration: 'none', transition: 'background 0.2s', borderRadius: '4px' }}
-                                        onMouseEnter={e => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                                        onMouseLeave={e => e.target.style.background = 'transparent'}
-                                    >
-                                        Dashboard
-                                    </Link>
-
-                                    <label
-                                        style={{
-                                            display: 'block',
-                                            padding: '0.5rem',
-                                            color: '#c9d1d9',
-                                            cursor: 'pointer',
-                                            transition: 'background 0.2s',
-                                            borderRadius: '4px'
-                                        }}
-                                        onMouseEnter={e => e.target.style.background = 'rgba(255,255,255,0.1)'}
-                                        onMouseLeave={e => e.target.style.background = 'transparent'}
-                                    >
-                                        Change Photo
-                                        <input
-                                            type="file"
-                                            accept="image/*"
-                                            style={{ display: 'none' }}
-                                            onChange={handleFileChange}
-                                        />
-                                    </label>
-
-                                    <div style={{ borderTop: '1px solid #30363d', margin: '0.5rem 0' }}></div>
-
-                                    <button
-                                        onClick={handleLogout}
-                                        style={{
-                                            background: 'none',
-                                            border: 'none',
-                                            color: '#d73a49',
-                                            cursor: 'pointer',
-                                            width: '100%',
-                                            textAlign: 'left',
-                                            padding: '0.5rem',
-                                            fontSize: '0.95rem',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '0.5rem',
-                                            borderRadius: '4px'
-                                        }}
-                                        onMouseEnter={e => e.target.style.background = 'rgba(215, 58, 73, 0.1)'}
-                                        onMouseLeave={e => e.target.style.background = 'none'}
-                                    >
-                                        Logout
-                                    </button>
+                    <div style={{ position: 'relative' }}>
+                        <div
+                            onClick={() => setDropdownOpen(!dropdownOpen)}
+                            style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                        >
+                            {profilePic ? (
+                                <div style={{ width: '40px', height: '40px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--primary-color)' }}>
+                                    <img
+                                        src={`http://localhost:5000/${profilePic}`}
+                                        alt="Profile"
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                    />
+                                </div>
+                            ) : (
+                                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#30363d', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
+                                    {localStorage.getItem('username')?.charAt(0).toUpperCase() || 'U'}
                                 </div>
                             )}
                         </div>
-                    </>
+
+                        {dropdownOpen && (
+                            <div style={{
+                                position: 'absolute',
+                                top: '120%',
+                                right: 0,
+                                background: '#161b22',
+                                border: '1px solid #30363d',
+                                borderRadius: '12px',
+                                padding: '0.5rem',
+                                minWidth: '220px',
+                                zIndex: 1000,
+                                boxShadow: '0 15px 50px rgba(0,0,0,0.5)',
+                                backdropFilter: 'blur(10px)'
+                            }}>
+                                <div style={{ padding: '0.75rem', borderBottom: '1px solid #30363d', marginBottom: '0.5rem', color: '#c9d1d9' }}>
+                                    <div style={{ fontWeight: 'bold', fontSize: '1rem', color: '#e6edf3' }}>{user?.username || localStorage.getItem('username')}</div>
+                                    <div style={{ fontSize: '0.85rem', color: '#8b949e', marginTop: '0.2rem' }}>{user?.email}</div>
+                                </div>
+
+                                <Link
+                                    to={role === 'admin' ? "/admin" : "/dashboard"}
+                                    onClick={() => setDropdownOpen(false)}
+                                    style={{ display: 'block', padding: '0.6rem 1rem', color: '#c9d1d9', textDecoration: 'none', transition: 'background 0.2s', borderRadius: '6px' }}
+                                    onMouseEnter={e => e.target.style.background = 'rgba(255,255,255,0.05)'}
+                                    onMouseLeave={e => e.target.style.background = 'transparent'}
+                                >
+                                    Dashboard
+                                </Link>
+
+                                <label
+                                    style={{
+                                        display: 'block',
+                                        padding: '0.6rem 1rem',
+                                        color: '#c9d1d9',
+                                        cursor: 'pointer',
+                                        transition: 'background 0.2s',
+                                        borderRadius: '6px'
+                                    }}
+                                    onMouseEnter={e => e.target.style.background = 'rgba(255,255,255,0.05)'}
+                                    onMouseLeave={e => e.target.style.background = 'transparent'}
+                                >
+                                    Change Photo
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        style={{ display: 'none' }}
+                                        onChange={handleFileChange}
+                                    />
+                                </label>
+
+                                <div style={{ borderTop: '1px solid #30363d', margin: '0.5rem 0' }}></div>
+
+                                <button
+                                    onClick={handleLogout}
+                                    style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        color: '#d73a49',
+                                        cursor: 'pointer',
+                                        width: '100%',
+                                        textAlign: 'left',
+                                        padding: '0.6rem 1rem',
+                                        fontSize: '0.95rem',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '0.5rem',
+                                        borderRadius: '6px'
+                                    }}
+                                    onMouseEnter={e => e.target.style.background = 'rgba(215, 58, 73, 0.1)'}
+                                    onMouseLeave={e => e.target.style.background = 'none'}
+                                >
+                                    Logout
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 )}
             </div>
+
+            {/* Login Modal */}
+            <Modal show={activeModal === 'login'} onClose={closeModal}>
+                <LoginForm
+                    onSuccess={handleLoginSuccess}
+                    onSwitchToRegister={() => setActiveModal('register')}
+                />
+            </Modal>
+
+            {/* Register Modal */}
+            <Modal show={activeModal === 'register'} onClose={closeModal}>
+                <RegisterForm
+                    onSuccess={() => setActiveModal('login')}
+                    onSwitchToLogin={() => setActiveModal('login')}
+                />
+            </Modal>
         </nav>
     );
 };
