@@ -35,7 +35,7 @@ const Home = () => {
 
     return (
         <div className="home-container">
-            <div style={{ position: 'relative', height: '85vh', width: '100%', overflow: 'hidden' }}>
+            <div style={{ position: 'relative', height: '100vh', width: '100%', overflow: 'hidden' }}>
                 <GallerySlider />
                 <div style={{
                     position: 'absolute',
