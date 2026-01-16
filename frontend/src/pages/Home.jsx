@@ -83,7 +83,7 @@ const Home = () => {
             </div>
 
             {localStorage.getItem('token') && (
-                <div className="container" style={{ textAlign: 'center', marginTop: '-4rem', position: 'relative', zIndex: 30 }}>
+                <div id="make-request" className="container" style={{ textAlign: 'center', marginTop: '-4rem', position: 'relative', zIndex: 30 }}>
                     <div className="card fade-in" style={{
                         maxWidth: '900px',
                         margin: '0 auto',
@@ -282,7 +282,7 @@ const Home = () => {
                 </div>
             )}
 
-            <div className="container" style={{ textAlign: 'center', paddingBottom: '4rem' }}>
+            <div id="our-work" className="container" style={{ textAlign: 'center', paddingBottom: '4rem' }}>
                 <WorkShowcase />
 
                 <div className="fade-in" style={{ marginTop: '5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
@@ -340,7 +340,9 @@ const Home = () => {
                 </div>
             </div>
 
-            <Testimonials />
+            <div id="reviews">
+                <Testimonials />
+            </div>
         </div>
     );
 };

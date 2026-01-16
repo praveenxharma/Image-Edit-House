@@ -35,14 +35,7 @@ const GallerySlider = () => {
     };
 
     if (!slides || slides.length === 0) {
-        return (
-            <div className="gallery-slider-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a1f25', color: '#8b949e' }}>
-                <div style={{ textAlign: 'center' }}>
-                    <h2>Gallery Slider</h2>
-                    <p>No images uploaded yet. Use the Admin Dashboard to add images.</p>
-                </div>
-            </div>
-        );
+        return null;
     }
 
     return (

@@ -1,5 +1,5 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api from '../api';
 import Modal from './Modal';
 import LoginForm from './LoginForm';
@@ -14,6 +14,49 @@ const Navbar = () => {
     const [profilePic, setProfilePic] = useState(null);
     const [user, setUser] = useState(null);
     const [dropdownOpen, setDropdownOpen] = useState(false);
+    const dropdownRef = useRef(null);
+
+    // Close dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setDropdownOpen(false);
+            }
+        };
+
+        if (dropdownOpen) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [dropdownOpen]);
+
+    const [showNavbar, setShowNavbar] = useState(true);
+    const [lastScrollY, setLastScrollY] = useState(0);
+
+    const controlNavbar = () => {
+        if (typeof window !== 'undefined') {
+            if (window.scrollY > lastScrollY && window.scrollY > 100) { // if scroll down
+                setShowNavbar(false);
+            } else { // if scroll up
+                setShowNavbar(true);
+            }
+            setLastScrollY(window.scrollY);
+        }
+    };
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            window.addEventListener('scroll', controlNavbar);
+
+            // cleanup
+            return () => {
+                window.removeEventListener('scroll', controlNavbar);
+            };
+        }
+    }, [lastScrollY]);
 
     // Modal State: 'login', 'register', or null
     const [activeModal, setActiveModal] = useState(null);
@@ -121,8 +164,23 @@ const Navbar = () => {
         setTheme(prev => prev === 'dark' ? 'light' : 'dark');
     };
 
+    const handleNavClick = (e, id) => {
+        e.preventDefault();
+        if (location.pathname === '/') {
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+        } else {
+            navigate('/', { state: { scrollToId: id } });
+        }
+    };
+
     return (
-        <nav className="navbar">
+        <nav className="navbar" style={{
+            transform: showNavbar ? 'translateY(0)' : 'translateY(-100%)',
+            transition: 'transform 0.3s ease-in-out'
+        }}>
             {/* LEFT: Logo */}
             <div className="nav-left">
                 <Link to="/" className="logo" style={{ fontSize: '1.5rem', fontWeight: 'bold', textDecoration: 'none', color: 'inherit' }}>
@@ -132,10 +190,23 @@ const Navbar = () => {
 
             {/* CENTER: Navigation Links (Glass Pill) */}
             <div className="nav-center">
-                <Link to={token ? "/dashboard" : "/#projects"}>Projects</Link>
-                <Link to="/contact">Contact</Link>
-                <Link to="/#about">About</Link>
-                <Link to="/#blogs">Blogs</Link>
+                {!token ? (
+                    <>
+                        <Link to="/">Home</Link>
+                        <a href="#our-work" onClick={(e) => handleNavClick(e, 'our-work')}>Our Work</a>
+                        <a href="#reviews" onClick={(e) => handleNavClick(e, 'reviews')}>Reviews</a>
+                        <Link to="/contact">Contact Us</Link>
+                    </>
+                ) : (
+                    <>
+                        <Link to="/">Home</Link>
+                        <a href="#make-request" onClick={(e) => handleNavClick(e, 'make-request')}>Make Request</a>
+                        <Link to={role === 'admin' ? "/admin" : "/dashboard"}>Your Projects</Link>
+                        <a href="#our-work" onClick={(e) => handleNavClick(e, 'our-work')}>Our Work</a>
+                        <a href="#reviews" onClick={(e) => handleNavClick(e, 'reviews')}>Reviews</a>
+                        <Link to="/contact">Contact Us</Link>
+                    </>
+                )}
             </div>
 
             {/* RIGHT: Login/Auth */}
@@ -178,7 +249,7 @@ const Navbar = () => {
                     </button>
                     // Note: User requested only Login button on right. Register is accessible via Login modal.
                 ) : (
-                    <div style={{ position: 'relative' }}>
+                    <div style={{ position: 'relative' }} ref={dropdownRef}>
                         <div
                             onClick={() => setDropdownOpen(!dropdownOpen)}
                             style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
@@ -201,44 +272,57 @@ const Navbar = () => {
                         {dropdownOpen && (
                             <div style={{
                                 position: 'absolute',
-                                top: '120%',
+                                top: 'calc(100% + 12px)',
                                 right: 0,
-                                background: '#161b22',
-                                border: '1px solid #30363d',
-                                borderRadius: '12px',
+                                background: 'rgba(22, 27, 34, 0.9)',
+                                border: '1px solid rgba(255, 255, 255, 0.1)',
+                                borderRadius: '16px',
                                 padding: '0.5rem',
-                                minWidth: '220px',
+                                minWidth: '240px',
                                 zIndex: 1000,
                                 boxShadow: '0 15px 50px rgba(0,0,0,0.5)',
-                                backdropFilter: 'blur(10px)'
+                                backdropFilter: 'blur(20px)',
+                                animation: 'dropdownFade 0.2s ease-out forwards',
+                                transformOrigin: 'top right'
                             }}>
-                                <div style={{ padding: '0.75rem', borderBottom: '1px solid #30363d', marginBottom: '0.5rem', color: '#c9d1d9' }}>
-                                    <div style={{ fontWeight: 'bold', fontSize: '1rem', color: '#e6edf3' }}>{user?.username || localStorage.getItem('username')}</div>
-                                    <div style={{ fontSize: '0.85rem', color: '#8b949e', marginTop: '0.2rem' }}>{user?.email}</div>
+                                <style>
+                                    {`
+                                        @keyframes dropdownFade {
+                                            from { opacity: 0; transform: scale(0.95) translateY(-10px); }
+                                            to { opacity: 1; transform: scale(1) translateY(0); }
+                                        }
+                                    `}
+                                </style>
+                                <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '0.5rem' }}>
+                                    <div style={{ fontWeight: '600', fontSize: '1rem', color: '#e6edf3' }}>{user?.username || localStorage.getItem('username')}</div>
+                                    <div style={{ fontSize: '0.85rem', color: '#8b949e', marginTop: '0.2rem', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user?.email}</div>
                                 </div>
 
                                 <Link
                                     to={role === 'admin' ? "/admin" : "/dashboard"}
                                     onClick={() => setDropdownOpen(false)}
-                                    style={{ display: 'block', padding: '0.6rem 1rem', color: '#c9d1d9', textDecoration: 'none', transition: 'background 0.2s', borderRadius: '6px' }}
-                                    onMouseEnter={e => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                                    onMouseLeave={e => e.target.style.background = 'transparent'}
+                                    style={{
+                                        display: 'flex', alignItems: 'center', gap: '10px',
+                                        padding: '0.75rem 1rem', color: '#c9d1d9', textDecoration: 'none',
+                                        transition: 'all 0.2s', borderRadius: '8px', fontSize: '0.95rem'
+                                    }}
+                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(59, 130, 246, 0.1)'; e.currentTarget.style.color = '#fff'; }}
+                                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#c9d1d9'; }}
                                 >
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
                                     Dashboard
                                 </Link>
 
                                 <label
                                     style={{
-                                        display: 'block',
-                                        padding: '0.6rem 1rem',
-                                        color: '#c9d1d9',
-                                        cursor: 'pointer',
-                                        transition: 'background 0.2s',
-                                        borderRadius: '6px'
+                                        display: 'flex', alignItems: 'center', gap: '10px',
+                                        padding: '0.75rem 1rem', color: '#c9d1d9', cursor: 'pointer',
+                                        transition: 'all 0.2s', borderRadius: '8px', fontSize: '0.95rem'
                                     }}
-                                    onMouseEnter={e => e.target.style.background = 'rgba(255,255,255,0.05)'}
-                                    onMouseLeave={e => e.target.style.background = 'transparent'}
+                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(59, 130, 246, 0.1)'; e.currentTarget.style.color = '#fff'; }}
+                                    onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#c9d1d9'; }}
                                 >
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
                                     Change Photo
                                     <input
                                         type="file"
@@ -248,27 +332,21 @@ const Navbar = () => {
                                     />
                                 </label>
 
-                                <div style={{ borderTop: '1px solid #30363d', margin: '0.5rem 0' }}></div>
+                                <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', margin: '0.5rem 0' }}></div>
 
                                 <button
                                     onClick={handleLogout}
                                     style={{
-                                        background: 'none',
-                                        border: 'none',
-                                        color: '#d73a49',
-                                        cursor: 'pointer',
-                                        width: '100%',
-                                        textAlign: 'left',
-                                        padding: '0.6rem 1rem',
-                                        fontSize: '0.95rem',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '0.5rem',
-                                        borderRadius: '6px'
+                                        background: 'none', border: 'none',
+                                        color: '#ff6b6b', cursor: 'pointer', width: '100%', textAlign: 'left',
+                                        padding: '0.75rem 1rem', fontSize: '0.95rem',
+                                        display: 'flex', alignItems: 'center', gap: '10px',
+                                        borderRadius: '8px', transition: 'all 0.2s'
                                     }}
-                                    onMouseEnter={e => e.target.style.background = 'rgba(215, 58, 73, 0.1)'}
-                                    onMouseLeave={e => e.target.style.background = 'none'}
+                                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(255, 107, 107, 0.1)'}
+                                    onMouseLeave={e => e.currentTarget.style.background = 'none'}
                                 >
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                                     Logout
                                 </button>
                             </div>
