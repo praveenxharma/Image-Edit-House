@@ -1,0 +1,31 @@
+services:
+  # Backend Node.js Service
+  - type: web
+    name: ieh-backend
+    env: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # The MONGO_URI and JWT_SECRET should be added manually in the Render Dashboard for security
+      # If they are not added manually, we can set default placeholders here (not recommended for production).
+      - key: PORT
+        value: 5000
+
+  # Frontend Static Site
+  - type: web
+    name: ieh-frontend
+    env: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VITE_API_BASE_URL
+        fromService:
+          type: web
+          name: ieh-backend
+          envVarKey: RENDER_EXTERNAL_URL

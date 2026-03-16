@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import api from '../api';
+import api, { BASE_URL } from '../api';
 
 const WorkShowcase = () => {
     const [works, setWorks] = useState([]);
@@ -56,7 +56,7 @@ const WorkShowcase = () => {
                         }}>
                         <div style={{ height: '200px', overflow: 'hidden' }}>
                             <img
-                                src={`http://localhost:5000/${work.imageUrl}`}
+                                src={`${BASE_URL}/${work.imageUrl}`}
                                 alt={work.title}
                                 style={{
                                     width: '100%',

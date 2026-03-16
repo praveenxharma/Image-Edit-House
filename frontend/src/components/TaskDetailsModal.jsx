@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import api from '../api';
+import api, { BASE_URL } from '../api';
 
 const TaskDetailsModal = ({ task, onClose, onUpdate, onDelete }) => {
     const [file, setFile] = useState(null);
@@ -162,16 +162,16 @@ const TaskDetailsModal = ({ task, onClose, onUpdate, onDelete }) => {
                                 width: '100%', maxWidth: '300px', background: '#0d1117',
                                 borderRadius: '8px', border: '1px solid #30363d', padding: '0.5rem'
                             }}>
-                                <a href={`http://localhost:5000/${task.originalImagePath}`} target="_blank" rel="noopener noreferrer">
+                                <a href={`${BASE_URL}/${task.originalImagePath}`} target="_blank" rel="noopener noreferrer">
                                     <img
-                                        src={`http://localhost:5000/${task.originalImagePath}`}
+                                        src={`${BASE_URL}/${task.originalImagePath}`}
                                         alt="Original"
                                         style={{ width: '100%', borderRadius: '4px', display: 'block' }}
                                     />
                                 </a>
                             </div>
                             <a
-                                href={`http://localhost:5000/${task.originalImagePath}`}
+                                href={`${BASE_URL}/${task.originalImagePath}`}
                                 download
                                 style={{
                                     marginTop: '1rem',
@@ -201,16 +201,16 @@ const TaskDetailsModal = ({ task, onClose, onUpdate, onDelete }) => {
                                     borderRadius: '8px', border: '1px solid #238636', padding: '0.5rem',
                                     boxShadow: '0 0 20px rgba(35, 134, 54, 0.15)'
                                 }}>
-                                    <a href={`http://localhost:5000/${task.editedImagePath}`} target="_blank" rel="noopener noreferrer">
+                                    <a href={`${BASE_URL}/${task.editedImagePath}`} target="_blank" rel="noopener noreferrer">
                                         <img
-                                            src={`http://localhost:5000/${task.editedImagePath}`}
+                                            src={`${BASE_URL}/${task.editedImagePath}`}
                                             alt="Edited"
                                             style={{ width: '100%', borderRadius: '4px', display: 'block' }}
                                         />
                                     </a>
                                 </div>
                                 <a
-                                    href={`http://localhost:5000/${task.editedImagePath}`}
+                                    href={`${BASE_URL}/${task.editedImagePath}`}
                                     download
                                     style={{
                                         marginTop: '1rem',

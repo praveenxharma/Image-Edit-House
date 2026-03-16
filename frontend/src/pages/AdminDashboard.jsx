@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api';
+import api, { BASE_URL } from '../api';
 import Modal from '../components/Modal';
 import TaskDetailsModal from '../components/TaskDetailsModal';
 
@@ -314,7 +314,7 @@ const AdminDashboard = () => {
                                 <td style={{ padding: '0.75rem', borderTopLeftRadius: '8px', borderBottomLeftRadius: '8px', fontSize: '0.9rem' }}>#{task.taskId || task.id.substring(task.id.length - 4)}</td>
                                 <td style={{ padding: '0.75rem' }}>
                                     <img
-                                        src={`http://localhost:5000/${task.originalImagePath}`}
+                                        src={`${BASE_URL}/${task.originalImagePath}`}
                                         alt="Task"
                                         style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '4px' }}
                                     />
@@ -538,7 +538,7 @@ const AdminDashboard = () => {
                                 }}>
                                     <div style={{ height: '150px', overflow: 'hidden' }}>
                                         <img
-                                            src={`http://localhost:5000/${item.imageUrl}`}
+                                            src={`${BASE_URL}/${item.imageUrl}`}
                                             alt={item.caption}
                                             style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s' }}
                                             onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'}
@@ -626,7 +626,7 @@ const AdminDashboard = () => {
                                 }}>
                                     <div style={{ height: '180px', overflow: 'hidden' }}>
                                         <img
-                                            src={`http://localhost:5000/${item.imageUrl}`}
+                                            src={`${BASE_URL}/${item.imageUrl}`}
                                             alt={item.title}
                                             style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s' }}
                                             onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'}
@@ -662,7 +662,7 @@ const AdminDashboard = () => {
                         }}>
                             {user?.profilePicture ? (
                                 <img
-                                    src={`http://localhost:5000/${user.profilePicture}`}
+                                    src={`${BASE_URL}/${user.profilePicture}`}
                                     alt="Profile"
                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 />

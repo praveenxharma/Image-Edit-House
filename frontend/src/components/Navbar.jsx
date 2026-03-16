@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import api from '../api';
+import api, { BASE_URL } from '../api';
 import Modal from './Modal';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
@@ -257,7 +257,7 @@ const Navbar = () => {
                             {profilePic ? (
                                 <div style={{ width: '40px', height: '40px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--primary-color)' }}>
                                     <img
-                                        src={`http://localhost:5000/${profilePic}`}
+                                        src={`${BASE_URL}/${profilePic}`}
                                         alt="Profile"
                                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     />

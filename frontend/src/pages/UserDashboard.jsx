@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../api';
+import api, { BASE_URL } from '../api';
 
 const UserDashboard = () => {
     const [tasks, setTasks] = useState([]);
@@ -95,7 +95,7 @@ const UserDashboard = () => {
                             }}>
                                 {user?.profilePicture ? (
                                     <img
-                                        src={`http://localhost:5000/${user.profilePicture}`}
+                                        src={`${BASE_URL}/${user.profilePicture}`}
                                         alt="Profile"
                                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     />
@@ -215,7 +215,7 @@ const UserDashboard = () => {
                                             </p>
                                             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                                                 <a
-                                                    href={`http://localhost:5000/${task.originalImagePath}`}
+                                                    href={`${BASE_URL}/${task.originalImagePath}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     className="btn-outline"
@@ -225,7 +225,7 @@ const UserDashboard = () => {
                                                 </a>
                                                 {task.status === 'completed' && (
                                                     <a
-                                                        href={`http://localhost:5000/${task.editedImagePath}`}
+                                                        href={`${BASE_URL}/${task.editedImagePath}`}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="btn"

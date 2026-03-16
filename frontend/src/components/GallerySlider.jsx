@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import api from '../api';
+import api, { BASE_URL } from '../api';
 import './GallerySlider.css';
 
 const GallerySlider = () => {
@@ -46,7 +46,7 @@ const GallerySlider = () => {
                     key={slide._id || index}
                 >
                     <img
-                        src={`http://localhost:5000/${slide.imageUrl}`}
+                        src={`${BASE_URL}/${slide.imageUrl}`}
                         alt={slide.caption || 'Gallery Image'}
                     />
                     {slide.caption && (
