@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const connectDB = async () => {
     try {
-        const connStr = process.env.MONGO_URI || 'mongodb://localhost:27017/image-edit-house';
+        const connStr = 'mongodb+srv://praveen:praveen@cluster0.y92vamr.mongodb.net/?appName=Cluster0';
         await mongoose.connect(connStr);
         console.log('MongoDB Connected');
     } catch (err) {
