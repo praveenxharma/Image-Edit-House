@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import GallerySlider from '../components/GallerySlider';
 import WorkShowcase from '../components/WorkShowcase';
 import Testimonials from '../components/Testimonials';
-
+import api from '../api';
 
 const Home = () => {
     const [instructions, setInstructions] = useState('');

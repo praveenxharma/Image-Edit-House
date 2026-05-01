@@ -2,7 +2,11 @@ const mongoose = require('mongoose');
 
 const connectDB = async () => {
     try {
-        const connStr = 'mongodb+srv://praveen:praveen@cluster0.y92vamr.mongodb.net/?appName=Cluster0';
+        const connStr = process.env.MONGODB_URI;
+        if (!connStr) {
+            console.error('MongoDB Connection Error: MONGODB_URI is not defined in environment variables.');
+            process.exit(1);
+        }
         await mongoose.connect(connStr);
         console.log('MongoDB Connected');
     } catch (err) {
